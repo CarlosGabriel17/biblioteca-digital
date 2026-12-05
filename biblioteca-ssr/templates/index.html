@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Inicio | Biblioteca Digital SSR{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Panel de Control</h1>
+        <p class="subtitle">Resumen en tiempo real del catálogo, préstamos activos y movimientos de almacén.</p>
+    </div>
+    <div class="head-actions">
+        <a href="/prestamos" class="btn btn-primary">Nuevo préstamo</a>
+        <a href="/bitacora" class="btn btn-secondary">Registrar movimiento</a>
+    </div>
+</section>
+
+<section class="stats-grid" aria-label="Indicadores principales">
+    <article class="stat-card">
+        <span class="stat-label">Títulos en catálogo</span>
+        <strong class="stat-value">{{ stats.total_titulos }}</strong>
+        <span class="stat-foot">{{ stats.total_ejemplares }} ejemplares totales</span>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Ejemplares disponibles</span>
+        <strong class="stat-value text-success">{{ stats.ejemplares_disponibles }}</strong>
+        <span class="stat-foot">Listos para préstamo en estante</span>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Préstamos activos</span>
+        <strong class="stat-value text-primary">{{ stats.prestamos_activos }}</strong>
+        <span class="stat-foot">
+            {% if stats.prestamos_atrasados > 0 %}
+                <span class="text-danger">{{ stats.prestamos_atrasados }} con atraso</span>
+            {% else %}
+                Sin atrasos registrados
+            {% endif %}
+        </span>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Usuarios activos</span>
+        <strong class="stat-value">{{ stats.usuarios_activos }}</strong>
+        <span class="stat-foot">{{ stats.total_movimientos }} eventos en bitácora</span>
+    </article>
+</section>
+
+<div class="dashboard-grid">
+    <section class="card">
+        <div class="card-head">
+            <h2>Préstamos recientes</h2>
+            <a href="/prestamos" class="link-inline">Ver todos &rarr;</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Libro</th>
+                        <th>Usuario</th>
+                        <th>Límite</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in recientes %}
+                    <tr>
+                        <td><strong>{{ p.titulo }}</strong></td>
+                        <td>
+                            {{ p.nombre_completo }}
+                            <span class="cell-sub">{{ p.matricula }}</span>
+                        </td>
+                        <td>{{ p.fecha_limite }}</td>
+                        <td>
+                            {% if p.estado_real == 'Atrasado' %}
+                                <span class="badge badge-danger">Atrasado</span>
+                            {% elif p.estado_real == 'Activo' %}
+                                <span class="badge badge-info">Activo</span>
+                            {% else %}
+                                <span class="badge badge-success">Devuelto</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="empty-cell">No hay préstamos registrados aún.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h2>Stock bajo en estante</h2>
+            <a href="/libros" class="link-inline">Ir al catálogo &rarr;</a>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Título</th>
+                        <th>Disponible</th>
+                        <th>Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bajo_stock %}
+                    <tr>
+                        <td>
+                            <strong>{{ b.titulo }}</strong>
+                            <span class="cell-sub">{{ b.autor }}</span>
+                        </td>
+                        <td>
+                            <span class="badge {% if b.stock_disponible == 0 %}badge-danger{% else %}badge-warning{% endif %}">
+                                {{ b.stock_disponible }} / {{ b.stock_total }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="/bitacora" class="btn btn-sm btn-secondary">Abastecer</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="empty-cell">Todos los títulos tienen stock suficiente.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <h2>Últimos movimientos en bitácora</h2>
+        <a href="/bitacora" class="link-inline">Abrir bitácora completa &rarr;</a>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y hora</th>
+                    <th>Movimiento</th>
+                    <th>Libro</th>
+                    <th>Variación</th>
+                    <th>Disponible</th>
+                    <th>Responsable</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in ultimos_movimientos %}
+                <tr>
+                    <td>{{ m.fecha_formato }}</td>
+                    <td>
+                        <span class="badge {% if m.tipo_movimiento in ['Compra', 'Donación', 'Devolución', 'Alta Inicial'] %}badge-success{% elif m.tipo_movimiento in ['Regalo/Baja', 'Eliminación'] %}badge-danger{% elif m.tipo_movimiento == 'Préstamo' %}badge-info{% else %}badge-warning{% endif %}">
+                            {{ m.tipo_movimiento }}
+                        </span>
+                    </td>
+                    <td><strong>{{ m.libro_titulo }}</strong></td>
+                    <td>
+                        {% if m.cantidad > 0 %}
+                            <span class="text-success"><strong>+{{ m.cantidad }}</strong></span>
+                        {% else %}
+                            <span class="text-danger"><strong>{{ m.cantidad }}</strong></span>
+                        {% endif %}
+                    </td>
+                    <td>{{ m.stock_disponible_antes }} &rarr; <strong>{{ m.stock_disponible_despues }}</strong></td>
+                    <td>{{ m.responsable }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="empty-cell">Sin movimientos registrados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

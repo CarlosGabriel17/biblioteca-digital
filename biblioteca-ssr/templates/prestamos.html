@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Préstamos y Devoluciones | Biblioteca Digital SSR{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Préstamos y Devoluciones</h1>
+        <p class="subtitle">Cada préstamo descuenta el stock disponible al instante y cada devolución lo reincorpora automáticamente en la bitácora.</p>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Registrar nuevo préstamo</h2>
+    <form action="/prestamos/crear" method="post" class="form-grid">
+        <div class="field field-span-2">
+            <label for="libro_id">Libro disponible *</label>
+            <select id="libro_id" name="libro_id" required>
+                <option value="">Selecciona un libro con existencias...</option>
+                {% for l in libros_disponibles %}
+                <option value="{{ l.id }}">{{ l.titulo }} — {{ l.autor }} (Disp: {{ l.stock_disponible }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="field field-span-2">
+            <label for="usuario_id">Usuario activo *</label>
+            <select id="usuario_id" name="usuario_id" required>
+                <option value="">Selecciona un usuario...</option>
+                {% for u in usuarios_activos %}
+                <option value="{{ u.id }}">{{ u.matricula }} — {{ u.nombre_completo }} ({{ u.tipo }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="fecha_limite">Fecha límite de devolución *</label>
+            <input type="date" id="fecha_limite" name="fecha_limite" required min="{{ hoy }}">
+        </div>
+
+        <div class="field field-span-2">
+            <label for="notas">Observaciones</label>
+            <input type="text" id="notas" name="notas" placeholder="Ej. Préstamo de aula o investigación">
+        </div>
+
+        <div class="field field-actions">
+            <button type="submit" class="btn btn-primary">Registrar préstamo</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <form action="/prestamos" method="get" class="filter-bar" role="search" aria-label="Filtrar préstamos">
+        <div class="field">
+            <label for="q">Buscar por libro, usuario o matrícula</label>
+            <input type="search" id="q" name="q" value="{{ q }}" placeholder="Ej. Clean Code, Ana...">
+        </div>
+
+        <div class="field">
+            <label for="estado">Estado</label>
+            <select id="estado" name="estado">
+                <option value="todos" {% if estado_actual == 'todos' %}selected{% endif %}>Todos</option>
+                <option value="activos" {% if estado_actual == 'activos' %}selected{% endif %}>Activos</option>
+                <option value="atrasados" {% if estado_actual == 'atrasados' %}selected{% endif %}>Atrasados</option>
+                <option value="devueltos" {% if estado_actual == 'devueltos' %}selected{% endif %}>Devueltos</option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            {% if q or estado_actual != 'todos' %}
+            <a href="/prestamos" class="btn btn-secondary">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Libro</th>
+                    <th>Usuario</th>
+                    <th>Préstamo</th>
+                    <th>Límite</th>
+                    <th>Devolución</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in prestamos %}
+                <tr>
+                    <td class="mono">#{{ p.id }}</td>
+                    <td>
+                        <strong>{{ p.libro_titulo }}</strong>
+                        <span class="cell-sub">{{ p.libro_isbn }}</span>
+                        {% if p.notas %}<span class="cell-sub">{{ p.notas }}</span>{% endif %}
+                    </td>
+                    <td>
+                        {{ p.usuario_nombre }}
+                        <span class="cell-sub">{{ p.usuario_matricula }}</span>
+                    </td>
+                    <td>{{ p.fecha_prestamo }}</td>
+                    <td>{{ p.fecha_limite }}</td>
+                    <td>{{ p.fecha_devolucion or '—' }}</td>
+                    <td>
+                        {% if p.estado_real == 'Atrasado' %}
+                            <span class="badge badge-danger">Atrasado</span>
+                        {% elif p.estado_real == 'Activo' %}
+                            <span class="badge badge-info">Activo</span>
+                        {% else %}
+                            <span class="badge badge-success">Devuelto</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if p.estado == 'Activo' %}
+                        <form action="/prestamos/{{ p.id }}/devolver" method="post" onsubmit="return confirm('¿Confirmar devolución de {{ p.libro_titulo|e }}?');">
+                            <button type="submit" class="btn btn-sm btn-success">Devolver</button>
+                        </form>
+                        {% else %}
+                        <form action="/prestamos/{{ p.id }}/eliminar" method="post" onsubmit="return confirm('¿Eliminar este registro devuelto del historial?');">
+                            <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="empty-cell">No hay préstamos para mostrar con ese filtro.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

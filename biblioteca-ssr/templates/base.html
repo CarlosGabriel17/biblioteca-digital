@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Biblioteca Digital SSR{% endblock %}</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="/" class="brand">
+                <span class="brand-badge" aria-hidden="true">BD</span>
+                <div>
+                    <span class="brand-title">Biblioteca Digital</span>
+                    <span class="brand-subtitle">Gestión Integral SSR</span>
+                </div>
+            </a>
+
+            <nav aria-label="Navegación principal" class="main-nav">
+                <a href="/" class="nav-link {% if active_page == 'inicio' %}is-active{% endif %}" {% if active_page == 'inicio' %}aria-current="page"{% endif %}>Inicio</a>
+                <a href="/libros" class="nav-link {% if active_page == 'libros' %}is-active{% endif %}" {% if active_page == 'libros' %}aria-current="page"{% endif %}>Libros</a>
+                <a href="/usuarios" class="nav-link {% if active_page == 'usuarios' %}is-active{% endif %}" {% if active_page == 'usuarios' %}aria-current="page"{% endif %}>Usuarios</a>
+                <a href="/prestamos" class="nav-link {% if active_page == 'prestamos' %}is-active{% endif %}" {% if active_page == 'prestamos' %}aria-current="page"{% endif %}>Préstamos</a>
+                <a href="/bitacora" class="nav-link {% if active_page == 'bitacora' %}is-active{% endif %}" {% if active_page == 'bitacora' %}aria-current="page"{% endif %}>Almacén y Bitácora</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="contenido-principal" class="container main-content">
+        {% if msg %}
+        <div class="alert alert-success" role="status" aria-live="polite">
+            <strong>Listo:</strong> {{ msg }}
+        </div>
+        {% endif %}
+
+        {% if err %}
+        <div class="alert alert-error" role="alert" aria-live="assertive">
+            <strong>Atención:</strong> {{ err }}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p>Sistema de Biblioteca Digital &mdash; Renderizado del Lado del Servidor (FastAPI + Jinja2 + PostgreSQL)</p>
+            <p class="muted">Datos procesados y renderizados en tiempo real desde el servidor.</p>
+        </div>
+    </footer>
+</body>
+</html>

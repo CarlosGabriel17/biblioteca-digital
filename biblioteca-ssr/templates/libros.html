@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Almacén y Bitácora | Biblioteca Digital SSR{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Almacén y Bitácora en Tiempo Real</h1>
+        <p class="subtitle">Registra compras, donaciones o regalos/bajas y audita cada cambio en el inventario ({{ total_resultados }} registro(s)).</p>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Registrar movimiento de almacén</h2>
+    <form action="/bitacora/movimiento" method="post" class="form-grid">
+        <div class="field field-span-2">
+            <label for="libro_id">Libro del catálogo *</label>
+            <select id="libro_id" name="libro_id" required>
+                <option value="">Selecciona un título...</option>
+                {% for l in libros_catalogo %}
+                <option value="{{ l.id }}">{{ l.titulo }} — {{ l.autor }} (Disp: {{ l.stock_disponible }} / Total: {{ l.stock_total }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="tipo_movimiento">Tipo de movimiento *</label>
+            <select id="tipo_movimiento" name="tipo_movimiento" required>
+                <option value="Compra">Compra (+ suma al almacén)</option>
+                <option value="Donación">Donación (+ suma al almacén)</option>
+                <option value="Regalo/Baja">Regalo / Baja (- resta del almacén)</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label for="cantidad">Cantidad de ejemplares *</label>
+            <input type="number" id="cantidad" name="cantidad" required min="1" value="1">
+        </div>
+
+        <div class="field">
+            <label for="responsable">Proveedor / Donador / Destinatario *</label>
+            <input type="text" id="responsable" name="responsable" required placeholder="Ej. Librería Gandhi, Alumno Juan, Feria del Libro" maxlength="120">
+        </div>
+
+        <div class="field field-span-2">
+            <label for="motivo">Motivo u observaciones</label>
+            <input type="text" id="motivo" name="motivo" placeholder="Ej. Reposición semestral, donación de egresado, ejemplar obsequiado">
+        </div>
+
+        <div class="field field-actions">
+            <button type="submit" class="btn btn-primary">Aplicar al almacén</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <form action="/bitacora" method="get" class="filter-bar" role="search" aria-label="Filtrar bitácora">
+        <div class="field">
+            <label for="q">Buscar por libro, responsable o motivo</label>
+            <input type="search" id="q" name="q" value="{{ q }}" placeholder="Ej. Clean Code, Donación...">
+        </div>
+
+        <div class="field">
+            <label for="tipo">Tipo de movimiento</label>
+            <select id="tipo" name="tipo">
+                <option value="">Todos los movimientos</option>
+                {% for op in ['Alta Inicial', 'Compra', 'Donación', 'Préstamo', 'Devolución', 'Regalo/Baja', 'Ajuste', 'Eliminación'] %}
+                <option value="{{ op }}" {% if tipo_actual == op %}selected{% endif %}>{{ op }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            {% if q or tipo_actual %}
+            <a href="/bitacora" class="btn btn-secondary">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha y hora (CDMX)</th>
+                    <th>Tipo</th>
+                    <th>Libro</th>
+                    <th>Cant.</th>
+                    <th>Total (Antes &rarr; Después)</th>
+                    <th>Disp. (Antes &rarr; Después)</th>
+                    <th>Responsable y Motivo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in movimientos %}
+                <tr>
+                    <td class="mono">{{ m.fecha_formato }}</td>
+                    <td>
+                        <span class="badge {% if m.tipo_movimiento in ['Compra', 'Donación', 'Devolución', 'Alta Inicial'] %}badge-success{% elif m.tipo_movimiento in ['Regalo/Baja', 'Eliminación'] %}badge-danger{% elif m.tipo_movimiento == 'Préstamo' %}badge-info{% else %}badge-warning{% endif %}">
+                            {{ m.tipo_movimiento }}
+                        </span>
+                    </td>
+                    <td><strong>{{ m.libro_titulo }}</strong></td>
+                    <td>
+                        {% if m.cantidad > 0 %}
+                            <span class="text-success"><strong>+{{ m.cantidad }}</strong></span>
+                        {% else %}
+                            <span class="text-danger"><strong>{{ m.cantidad }}</strong></span>
+                        {% endif %}
+                    </td>
+                    <td>{{ m.stock_total_antes }} &rarr; <strong>{{ m.stock_total_despues }}</strong></td>
+                    <td>{{ m.stock_disponible_antes }} &rarr; <strong>{{ m.stock_disponible_despues }}</strong></td>
+                    <td>
+                        <strong>{{ m.responsable }}</strong>
+                        {% if m.motivo %}<span class="cell-sub">{{ m.motivo }}</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="empty-cell">No hay movimientos registrados con ese filtro.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if total_pages > 1 %}
+    <nav class="pagination" aria-label="Paginación de bitácora">
+        {% if page > 1 %}
+            <a href="/bitacora?page={{ page - 1 }}&q={{ q|urlencode }}&tipo={{ tipo_actual|urlencode }}" class="btn btn-sm btn-secondary">&larr; Anterior</a>
+        {% else %}
+            <span class="btn btn-sm btn-disabled" aria-disabled="true">&larr; Anterior</span>
+        {% endif %}
+
+        <span class="pagination-info">Página {{ page }} de {{ total_pages }}</span>
+
+        {% if page < total_pages %}
+            <a href="/bitacora?page={{ page + 1 }}&q={{ q|urlencode }}&tipo={{ tipo_actual|urlencode }}" class="btn btn-sm btn-secondary">Siguiente &rarr;</a>
+        {% else %}
+            <span class="btn btn-sm btn-disabled" aria-disabled="true">Siguiente &rarr;</span>
+        {% endif %}
+    </nav>
+    {% endif %}
+</section>
+{% endblock %}

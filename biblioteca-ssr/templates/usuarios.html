@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Usuarios | Biblioteca Digital SSR{% endblock %}
+
+{% block content %}
+<section class="page-head">
+    <div>
+        <h1>Gestión de Usuarios</h1>
+        <p class="subtitle">Registro y administración de estudiantes, docentes y lectores externos.</p>
+    </div>
+</section>
+
+<section class="card">
+    <h2>Registrar nuevo usuario</h2>
+    <form action="/usuarios/crear" method="post" class="form-grid">
+        <div class="field">
+            <label for="matricula">Matrícula / ID *</label>
+            <input type="text" id="matricula" name="matricula" required placeholder="Ej. 211130219" maxlength="30">
+        </div>
+
+        <div class="field field-span-2">
+            <label for="nombre_completo">Nombre completo *</label>
+            <input type="text" id="nombre_completo" name="nombre_completo" required placeholder="Nombre y apellidos" maxlength="120">
+        </div>
+
+        <div class="field">
+            <label for="correo">Correo electrónico *</label>
+            <input type="email" id="correo" name="correo" required placeholder="correo@instituto.edu.mx" maxlength="120">
+        </div>
+
+        <div class="field">
+            <label for="telefono">Teléfono</label>
+            <input type="tel" id="telefono" name="telefono" placeholder="10 dígitos" maxlength="20">
+        </div>
+
+        <div class="field">
+            <label for="tipo">Tipo de usuario *</label>
+            <select id="tipo" name="tipo" required>
+                <option value="Estudiante">Estudiante</option>
+                <option value="Docente">Docente</option>
+                <option value="Externo">Externo</option>
+            </select>
+        </div>
+
+        <div class="field field-actions">
+            <button type="submit" class="btn btn-primary">Registrar usuario</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <form action="/usuarios" method="get" class="filter-bar" role="search" aria-label="Filtrar usuarios">
+        <div class="field">
+            <label for="q">Buscar por nombre, matrícula o correo</label>
+            <input type="search" id="q" name="q" value="{{ q }}" placeholder="Ej. Ana, 211130...">
+        </div>
+
+        <div class="field">
+            <label for="filtro-tipo">Tipo</label>
+            <select id="filtro-tipo" name="tipo">
+                <option value="">Todos</option>
+                <option value="Estudiante" {% if tipo_actual == 'Estudiante' %}selected{% endif %}>Estudiante</option>
+                <option value="Docente" {% if tipo_actual == 'Docente' %}selected{% endif %}>Docente</option>
+                <option value="Externo" {% if tipo_actual == 'Externo' %}selected{% endif %}>Externo</option>
+            </select>
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            {% if q or tipo_actual %}
+            <a href="/usuarios" class="btn btn-secondary">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Matrícula</th>
+                    <th>Nombre y Correo</th>
+                    <th>Teléfono</th>
+                    <th>Tipo</th>
+                    <th>Préstamos activos</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                <tr>
+                    <td class="mono"><strong>{{ u.matricula }}</strong></td>
+                    <td>
+                        <strong>{{ u.nombre_completo }}</strong>
+                        <span class="cell-sub">{{ u.correo }}</span>
+                    </td>
+                    <td>{{ u.telefono or '—' }}</td>
+                    <td><span class="badge badge-neutral">{{ u.tipo }}</span></td>
+                    <td>{{ u.prestamos_activos }}</td>
+                    <td>
+                        {% if u.activo %}
+                            <span class="badge badge-success">Activo</span>
+                        {% else %}
+                            <span class="badge badge-danger">Inactivo</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="row-actions">
+                            <a href="/usuarios/{{ u.id }}/editar" class="btn btn-sm btn-secondary">Editar</a>
+                            <form action="/usuarios/{{ u.id }}/eliminar" method="post" onsubmit="return confirm('¿Eliminar al usuario {{ u.nombre_completo|e }}?');">
+                                <button type="submit" class="btn btn-sm btn-danger">Eliminar</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="empty-cell">No se encontraron usuarios.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
